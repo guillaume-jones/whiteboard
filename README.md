@@ -33,7 +33,7 @@ Press `⌃⌥W` where your messages should go, then click a window to draw on, o
 
 ### Commands
 
-Hotkeys can be adjusted in Whiteboard settings.
+Hotkeys can be adjusted, and voice commands turned off, in Whiteboard settings.
 
 | To                                      | Do                              | Or say                                                    |
 | --------------------------------------- | ------------------------------- | --------------------------------------------------------- |

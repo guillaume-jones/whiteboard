@@ -67,6 +67,10 @@ enum Settings {
     get { store.string(forKey: "vocabulary") ?? "Jira" }
     set { store.set(newValue, forKey: "vocabulary") }
   }
+  static var hasVoiceCommands: Bool {
+    get { store.object(forKey: "voiceCommands") as? Bool ?? true }
+    set { store.set(newValue, forKey: "voiceCommands") }
+  }
   static var daysKept: Int {
     get { store.object(forKey: "daysKept") as? Int ?? 30 }
     set { store.set(newValue, forKey: "daysKept") }

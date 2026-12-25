@@ -69,6 +69,10 @@ struct SettingsView: View {
       }
 
       Section("General") {
+        Toggle(isOn: $values.hasVoiceCommands) {
+          Text("Voice commands")
+          Text("Like “whiteboard send”")
+        }
         LabeledContent("Days to keep screenshots") {
           TextField("", value: $values.daysKept, format: .number.grouping(.never))
             .labelsHidden()
@@ -103,6 +107,7 @@ struct SettingsView: View {
 @MainActor final class SettingsValues: ObservableObject {
   @Published var drawKey = Settings.drawKey { didSet { Settings.drawKey = drawKey } }
   @Published var vocabulary = Settings.vocabulary { didSet { Settings.vocabulary = vocabulary } }
+  @Published var hasVoiceCommands = Settings.hasVoiceCommands { didSet { Settings.hasVoiceCommands = hasVoiceCommands } }
   @Published var daysKept = Settings.daysKept {
     didSet {
       if daysKept < 1 { daysKept = 1 }
