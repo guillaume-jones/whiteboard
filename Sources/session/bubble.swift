@@ -17,6 +17,7 @@ import AppKit
 
   /// What it is made of: glass, or a plain shape before macOS 26. A view of its own, below `layer`.
   let body: NSView
+  private let isGlass: Bool
   let layer = CALayer()
   /// Holds the words and icons, cut off at the bubble's edge.
   private let content = CALayer()
@@ -42,13 +43,15 @@ import AppKit
   private var sent: CFTimeInterval?
 
   init() {
-    if #available(macOS 26, *) {
-      let glass = NSGlassEffectView()
+    // By name, so that it also builds with tools older than macOS 26.
+    if let glass = (NSClassFromString("NSGlassEffectView") as? NSObject.Type)?.init() as? NSView {
+      isGlass = true
       glass.appearance = NSAppearance(named: .darkAqua)
       body = glass
       // Glass over a white page is too light for white words.
       content.backgroundColor = Self.background.withAlphaComponent(0.4).cgColor
     } else {
+      isGlass = false
       body = NSView()
       body.wantsLayer = true
       body.layer!.backgroundColor = Self.background.cgColor
@@ -186,8 +189,8 @@ import AppKit
 
     body.frame = CGRect(x: place.x - size.width / 2, y: place.y + bottom, width: size.width, height: size.height)
     body.alphaValue = opacity
-    if #available(macOS 26, *), let glass = body as? NSGlassEffectView {
-      glass.cornerRadius = corner
+    if isGlass {
+      body.setValue(corner, forKey: "cornerRadius")
     } else {
       body.layer!.cornerRadius = corner
     }

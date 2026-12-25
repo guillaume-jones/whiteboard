@@ -14,7 +14,7 @@ if ! xcode-select -p >/dev/null 2>&1; then
   fail "Whiteboard needs Apple's Command Line Tools. Finish installing them in the window that opened, then try again"
 fi
 sdk=$(xcrun --show-sdk-version)
-(( ${sdk%%.*} >= 26 )) || fail "Whiteboard needs the macOS 26 SDK, and this Mac has $sdk: update the Command Line Tools in System Settings > General > Software Update"
+(( ${sdk%%.*} >= 14 )) || fail "Whiteboard needs the macOS 14 SDK or later, and this Mac has $sdk: update the Command Line Tools in System Settings > General > Software Update"
 
 library=$(./speech.sh)
 app=~/Applications/Whiteboard.app
