@@ -1,0 +1,8 @@
+#!/bin/zsh -f
+source ${0:A:h:h}/common.zsh
+
+tab=("${(@f)$(javascript '
+  const terminal = Application("com.mitchellh.ghostty").frontWindow().selectedTab().focusedTerminal();
+  return [terminal.id(), terminal.tty(), terminal.name()].join("\n");
+' < /dev/null)}")
+print_tab "$tab[1]" "$tab[2]" "Ghostty: $tab[3]"

@@ -1,0 +1,10 @@
+#!/bin/zsh -f
+source ${0:A:h:h}/common.zsh
+
+app=$(front_pid)
+tab=("${(@f)$(kitty $app ls | javascript '
+  const focused = items => items.find(item => item.is_focused);
+  const window = focused(focused(focused(JSON.parse(message)).tabs).windows);
+  return [window.id, window.pid, window.title].join("\n");
+')}")
+print_tab "$app:$tab[1]" "$(tty_of $tab[2])" "kitty: $tab[3]"

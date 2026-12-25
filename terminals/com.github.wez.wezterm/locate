@@ -1,0 +1,10 @@
+#!/bin/zsh -f
+source ${0:A:h:h}/common.zsh
+
+app=$(front_pid)
+pane=$(wezterm $app list-clients --format json | javascript 'return JSON.parse(message).find(client => client.pid == args[0]).focused_pane_id' $app)
+tab=("${(@f)$(wezterm $app list --format json | javascript '
+  const pane = JSON.parse(message).find(pane => pane.pane_id == args[0]);
+  return [pane.tty_name, pane.title].join("\n");
+' $pane)}")
+print_tab "$app:$pane" "$tab[1]" "WezTerm: $tab[2]"

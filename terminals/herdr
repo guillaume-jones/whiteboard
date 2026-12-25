@@ -1,0 +1,66 @@
+#!/usr/bin/perl
+# herdr locate <process id>: finds the agent in the focused pane of the Herdr client with this process id.
+# herdr deliver herdr:<terminal id>:<socket>: sends it the message on stdin.
+# Both use Herdr's socket, as `herdr agent prompt` takes a message starting with dashes for an option.
+use strict;
+use warnings;
+use IO::Socket::UNIX;
+use JSON::PP;
+
+my ($action, $target) = @ARGV;
+my $path;
+binmode STDIN, ":encoding(UTF-8)";
+binmode STDOUT, ":encoding(UTF-8)";
+
+sub fail {
+  print "$_[0]\n";
+  exit 1;
+}
+
+sub ask {
+  my ($method, $params) = @_;
+  my $socket = IO::Socket::UNIX->new(Peer => $path) or fail("Herdr is not running any more.");
+  $socket->autoflush(1);
+  print $socket encode_json({ id => "whiteboard", method => $method, params => $params }), "\n";
+  return eval { decode_json(scalar <$socket>) } || fail("Herdr did not answer.");
+}
+
+sub agents { @{ ask("agent.list", {})->{result}{agents} // [] } }
+
+# There can be several sessions, so this follows the client's connection to its server. A remote one has none here.
+sub socket_of {
+  my ($client) = @_;
+  my ($process, $device, %peers, %servers);
+  for (`/usr/sbin/lsof -a -c herdr -U -Fpdn`) {
+    if (/^p(\d+)/) { $process = $1 }
+    elsif (/^d(\S+)/) { $device = $1 }
+    elsif (/^n->(\S+)/) { $peers{$1} = 1 if $process == $client }
+    elsif (m{^n(/.*/)herdr-client\.sock$}) { $servers{$device} = "$1herdr.sock" }
+  }
+  my ($connected) = grep { $peers{$_} } keys %servers;
+  return $connected && $servers{$connected};
+}
+
+$SIG{PIPE} = "IGNORE";
+$SIG{ALRM} = sub { fail("Herdr did not answer.") };
+
+if ($action eq "locate") {
+  alarm 2;
+  $path = socket_of($target) or exit 1;
+  my ($agent) = grep { $_->{focused} } agents() or exit 1;
+  my ($folder) = ($agent->{cwd} // "") =~ m{([^/]+)/*$};
+  print "herdr:$agent->{terminal_id}:$path\nHerdr: $agent->{agent}", $folder ? " in $folder" : "", "\n";
+  exit;
+}
+
+alarm 20;
+(undef, my $terminal, $path) = split /:/, $target, 3;
+my $text = do { local $/; <STDIN> } // "";
+# Herdr passes escape sequences on to the terminal, where they could press keys.
+$text =~ s/\r\n?/\n/g;
+$text =~ s/[^\P{Cc}\n\t]//g;
+# Panes get another id when they move, so the pane is looked up each time.
+my ($agent) = grep { $_->{terminal_id} eq $terminal } agents() or fail("The agent in Herdr is no longer running.");
+my $error = ask("agent.prompt", { target => $agent->{pane_id}, text => $text })->{error} or exit 0;
+fail("The agent is waiting for an answer in its terminal. Answer it, then send again.") if $error->{code} eq "agent_blocked";
+fail("Herdr could not send it: $error->{message}");

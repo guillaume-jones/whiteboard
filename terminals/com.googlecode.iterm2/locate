@@ -1,0 +1,8 @@
+#!/bin/zsh -f
+source ${0:A:h:h}/common.zsh
+
+tab=("${(@f)$(javascript '
+  const session = Application("com.googlecode.iterm2").currentWindow().currentSession();
+  return [session.id(), session.tty(), session.name()].join("\n");
+' < /dev/null)}")
+print_tab "$tab[1]" "$tab[2]" "iTerm2: $tab[3]"

@@ -1,0 +1,15 @@
+#!/bin/zsh
+# Removes Whiteboard with its settings, screenshots, speech files, certificate and permissions.
+id=io.github.guillaume-jones.whiteboard
+app=~/Applications/Whiteboard.app
+
+running="^$app/Contents/MacOS/Whiteboard"
+pkill -U $UID -f $running
+for _ in {1..150}; do pgrep -U $UID -f $running >/dev/null || break; sleep 0.1; done
+pgrep -U $UID -f $running >/dev/null && { print -u2 "Whiteboard is still running: quit it, then try again"; exit 1 }
+
+# While the app is there, as macOS looks it up by its id.
+tccutil reset All $id >/dev/null 2>&1
+defaults delete $id 2>/dev/null
+rm -rf $app ~/.whiteboard
+print "Removed Whiteboard."

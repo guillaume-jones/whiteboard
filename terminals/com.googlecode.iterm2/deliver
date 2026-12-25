@@ -1,0 +1,16 @@
+#!/bin/zsh -f
+source ${0:A:h:h}/common.zsh
+
+find='
+  const iterm = Application("com.googlecode.iterm2");
+  const session = iterm.running() && iterm.windows()
+    .flatMap(window => window.tabs()).flatMap(tab => tab.sessions())
+    .find(session => session.id() === args[0]);
+'
+check_tab "$(javascript "$find return session ? session.tty() : ''" $1 < /dev/null)"
+
+clean_message | javascript "$find"'
+  session.write({ text: `\x1b[200~${message}\x1b[201~`, newline: false });
+  delay(+args[1]);
+  session.write({ text: "\r", newline: false });
+' $1 $pause_before_return || fail "iTerm2 did not accept the message."

@@ -1,0 +1,9 @@
+#!/bin/zsh -f
+source ${0:A:h:h}/common.zsh
+
+app=${1%:*} window=${1#*:}
+check_tab "$(tty_of "$(kitty $app ls --match id:$window | javascript 'return JSON.parse(message)[0].tabs[0].windows[0].pid')")"
+
+# The markers are added here because kitty would also send a second, empty paste.
+{ print -n '\e[200~'; clean_message; print -n '\e[201~' } | kitty $app send-text --match id:$window --stdin && sleep $pause_before_return &&
+  kitty $app send-key --match id:$window enter || fail "kitty did not accept the message."

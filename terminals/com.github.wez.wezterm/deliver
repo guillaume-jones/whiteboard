@@ -1,0 +1,9 @@
+#!/bin/zsh -f
+source ${0:A:h:h}/common.zsh
+
+app=${1%:*} pane=${1#*:}
+check_tab "$(wezterm $app list --format json | javascript 'return JSON.parse(message).find(pane => pane.pane_id == args[0])?.tty_name ?? ""' $pane)"
+
+# WezTerm adds the bracketed paste markers itself.
+clean_message | wezterm $app send-text --pane-id $pane && sleep $pause_before_return &&
+  wezterm $app send-text --pane-id $pane --no-paste $'\r' || fail "WezTerm did not accept the message."

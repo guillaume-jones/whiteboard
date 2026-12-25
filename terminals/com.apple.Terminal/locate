@@ -1,0 +1,10 @@
+#!/bin/zsh -f
+source ${0:A:h:h}/common.zsh
+
+tab=("${(@f)$(javascript '
+  const window = Application("com.apple.Terminal").windows[0];
+  return [window.selectedTab().tty(), window.name()].join("\n");
+' < /dev/null)}")
+# Ttys are reused, so the first process in the tab tells whether it is still the same tab.
+owner=$(ps -t ${tab[1]#/dev/} -o stat=,pid= | awk '$1 ~ /s/ { print $2 }')
+print_tab "$tab[1]:$owner" "$tab[1]" "Terminal: $tab[2]"

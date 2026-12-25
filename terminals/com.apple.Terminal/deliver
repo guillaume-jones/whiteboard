@@ -1,0 +1,17 @@
+#!/bin/zsh -f
+source ${0:A:h:h}/common.zsh
+
+tty=${1%:*} owner=${1#*:}
+[[ $(tty_of $owner) == ${tty#/dev/} ]] || fail "The terminal tab was closed."
+check_tab $tty
+
+# "do script" types a return after its text, and agents may ignore one that arrives while they load pasted images.
+# The first return is therefore put in a second, empty paste, and the one after the pause submits.
+clean_message | javascript '
+  const terminal = Application("com.apple.Terminal");
+  const tabs = window => { try { return window.tabs(); } catch { return []; } };
+  const tab = terminal.windows().flatMap(tabs).find(tab => tab.tty() === args[0]);
+  terminal.doScript(`\x1b[200~${message}\x1b[201~\x1b[200~`, { in: tab });
+  delay(+args[1]);
+  terminal.doScript("\x1b[201~", { in: tab });
+' $tty $pause_before_return || fail "Terminal did not accept the message."

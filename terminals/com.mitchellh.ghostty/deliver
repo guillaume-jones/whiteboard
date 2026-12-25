@@ -1,0 +1,16 @@
+#!/bin/zsh -f
+source ${0:A:h:h}/common.zsh
+
+check_tab "$(javascript '
+  const ghostty = Application("com.mitchellh.ghostty");
+  return ghostty.running() ? ghostty.terminals().find(terminal => terminal.id() === args[0])?.tty() ?? "" : "";
+' $1 < /dev/null)"
+
+# Ghostty adds the bracketed paste markers itself.
+clean_message | javascript '
+  const ghostty = Application("com.mitchellh.ghostty");
+  const terminal = ghostty.terminals.byId(args[0]);
+  ghostty.inputText(message, { to: terminal });
+  delay(+args[1]);
+  ghostty.sendKey("enter", { to: terminal });
+' $1 $pause_before_return || fail "Ghostty did not accept the message."

@@ -1,0 +1,76 @@
+#!/bin/zsh
+# Builds Whiteboard, puts it in ~/Applications and opens it. Run it again to update.
+set -e
+cd ${0:A:h}
+fail() {
+  print -u2 -r -- "$1"
+  exit 1
+}
+
+[[ $(uname -m) == arm64 ]] || fail "Whiteboard needs a Mac with Apple silicon"
+(( $(sw_vers -productVersion | cut -d. -f1) >= 14 )) || fail "Whiteboard needs macOS 14 or later"
+if ! xcode-select -p >/dev/null 2>&1; then
+  xcode-select --install 2>/dev/null || true
+  fail "Whiteboard needs Apple's Command Line Tools. Finish installing them in the window that opened, then try again"
+fi
+sdk=$(xcrun --show-sdk-version)
+(( ${sdk%%.*} >= 26 )) || fail "Whiteboard needs the macOS 26 SDK, and this Mac has $sdk: update the Command Line Tools in System Settings > General > Software Update"
+
+library=$(./speech.sh)
+app=~/Applications/Whiteboard.app
+mkdir -p ${app:h}
+staging=$(mktemp -d ${app:h}/.whiteboard-build.XXXXXX)
+trap 'rm -rf $staging' EXIT
+trap 'exit 1' HUP INT TERM
+new=$staging/Whiteboard.app
+mkdir -p $new/Contents/{MacOS,Frameworks,Resources}
+cp Resources/Info.plist $new/Contents
+cp Resources/{Whiteboard.icns,MenuBar.pdf} $new/Contents/Resources
+cp -R terminals $new/Contents/Resources
+cp $library/*.dylib $new/Contents/Frameworks
+
+print "Compiling"
+swift=(xcrun swiftc -O -swift-version 5 -target arm64-apple-macosx14.0)
+$swift -suppress-warnings Sources/shared/*.swift Sources/app/*.swift -o $new/Contents/MacOS/Whiteboard
+$swift -suppress-warnings -import-objc-header Sources/session/whisper.h Sources/shared/*.swift Sources/session/*.swift \
+  -L $library -ltranscribe -Xlinker -rpath -Xlinker @executable_path/../Frameworks -o $new/Contents/MacOS/whiteboard-session
+
+# macOS keeps an app's permissions across builds if they are signed with the same certificate, so this makes one. It has its
+# own keychain, whose password is no secret, so that nobody is asked for theirs. It is only good for signing on this Mac.
+keychain=~/.whiteboard/signing.keychain-db
+password=whiteboard
+if [[ ! -f $keychain ]]; then
+  # From macOS itself, which cannot read what newer versions of openssl write.
+  /usr/bin/openssl req -x509 -newkey rsa:2048 -nodes -days 3650 -subj "/CN=Whiteboard" -config /dev/fd/3 -extensions code \
+    -keyout $staging/key -out $staging/certificate 2>/dev/null 3<<<"
+[req]
+distinguished_name = name
+[name]
+[code]
+basicConstraints = critical, CA:FALSE
+keyUsage = critical, digitalSignature
+extendedKeyUsage = critical, codeSigning"
+  cat $staging/{key,certificate} | /usr/bin/openssl pkcs12 -export -passout pass:$password -out $staging/identity
+  security create-keychain -p $password $staging/keychain-db
+  security import $staging/identity -f pkcs12 -k $staging/keychain-db -P $password -T /usr/bin/codesign >/dev/null
+  security set-key-partition-list -S apple-tool:,apple: -s -k $password $staging/keychain-db >/dev/null 2>&1
+  mv $staging/keychain-db $keychain
+fi
+security unlock-keychain -p $password $keychain
+identity=$(security find-identity -p codesigning $keychain | awk '/"Whiteboard"/ { print $2; exit }')
+for code in $new/Contents/Frameworks/*.dylib $new/Contents/MacOS/whiteboard-session $new; do
+  codesign --force --keychain $keychain --sign $identity $code 2>/dev/null || fail "Could not sign $code"
+done
+
+# It ends its drawing session first.
+running="^$app/Contents/MacOS/Whiteboard"
+pkill -U $UID -f $running || true
+for _ in {1..150}; do pgrep -U $UID -f $running >/dev/null || break; sleep 0.1; done
+pgrep -U $UID -f $running >/dev/null && fail "Whiteboard is still running: quit it, then try again"
+rm -rf $app
+mv $new $app
+# Only says how to use it, but macOS scans a program the first time it runs, which would hold up the first drawing.
+$app/Contents/MacOS/whiteboard-session >/dev/null || true
+
+open $app
+print "Installed $app. Allow the permissions in its Settings window, which is now open"
