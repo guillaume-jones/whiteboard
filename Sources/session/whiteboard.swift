@@ -53,6 +53,9 @@ import AppKit
   private var sending = 0
   private var hotKeys: HotKeys!
   private var timer: Timer?
+  /// Runs with the screen's refreshes while the window may be moving, as following it by the timer alone would be jerky.
+  private var chase: CADisplayLink?
+  private var movedAt = Date.distantPast
   private var monitors: [Any?] = []
   private let onFinish: @MainActor (_ outcome: String, _ summary: String) -> Void
   /// Set while it closes.
@@ -99,6 +102,7 @@ import AppKit
       NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .scrollWheel]) { [weak self] event in
         MainActor.assumeIsolated { self?.touched(event) }
       },
+      NSEvent.addGlobalMonitorForEvents(matching: .leftMouseDragged) { [weak self] _ in MainActor.assumeIsolated { self?.startChase() } },
       // ⌃C twice is no double tap.
       NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { [weak self] _ in MainActor.assumeIsolated { self?.tapped = nil } },
     ]
@@ -106,6 +110,9 @@ import AppKit
     NSWorkspace.shared.notificationCenter.addObserver(forName: activated, object: nil, queue: .main) { [weak self] _ in
       MainActor.assumeIsolated { self?.follow() }
     }
+    chase = overlay.contentView!.displayLink(target: self, selector: #selector(chaseWindow))
+    chase!.isPaused = true
+    chase!.add(to: .main, forMode: .common)
     timer = Timer(timeInterval: 0.1, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.follow() } }
     RunLoop.main.add(timer!, forMode: .common)
   }
@@ -116,6 +123,7 @@ import AppKit
     guard onClosed == nil else { return }
     onClosed = done
     timer?.invalidate()
+    chase?.invalidate()
     clicks.close()
     monitors.compactMap { $0 }.forEach(NSEvent.removeMonitor)
     microphone = nil
@@ -141,7 +149,8 @@ import AppKit
       return
     }
     if now.frame != target.frame {
-      overlay.setFrame(flipped(now.frame), display: true)
+      overlay.move(to: flipped(now.frame))
+      startChase()
     }
     let changed = now.id != target.id || now.frame.size != target.frame.size
     if now.title != target.title && retitled == nil { retitled = Date() }
@@ -153,6 +162,16 @@ import AppKit
     if changed && now.display != nil { elements.prepare(screen: now.frame) }
     show(now.display != nil || isInFront(now))
     arm()
+  }
+
+  private func startChase() {
+    movedAt = Date()
+    chase?.isPaused = false
+  }
+
+  @objc private func chaseWindow() {
+    if Date().timeIntervalSince(movedAt) > 0.5 { chase?.isPaused = true }
+    if let now = target.current, now.frame != target.frame { follow() }
   }
 
   private func isInFront(_ now: Target) -> Bool {
