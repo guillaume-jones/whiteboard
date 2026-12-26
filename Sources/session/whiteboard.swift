@@ -5,6 +5,7 @@ import AppKit
   private let elements: Elements
   private let speech: Speech
   private var microphone: Microphone?
+  private var zoom: Zoom?
 
   private let overlay: Panel
   private var clicks: Clicks!
@@ -137,6 +138,7 @@ import AppKit
     clicks.close()
     monitors.compactMap { $0 }.forEach(NSEvent.removeMonitor)
     microphone = nil
+    zoom?.close()
     drawing = nil
     show(false)
     if sending == 0 { return closed() }
@@ -545,7 +547,9 @@ import AppKit
   // MARK: Speech
 
   func openMicrophone() {
-    microphone = Microphone(onSound: { [weak self] in self?.hear($0) }, onChange: { [weak self] in self?.caption.warn($0) })
+    if Settings.hearsZoom { zoom = Zoom(onChange: { [weak self] in self?.caption.warn($0) }) }
+    microphone = Microphone(
+      onSound: { [weak self] in self?.hear(self?.zoom?.mix(into: $0) ?? $0) }, onChange: { [weak self] in self?.caption.warn($0) })
   }
 
   /// Muted, nothing more is heard but commands; while the window is hidden, only a sentence already begun is, if a pause ends

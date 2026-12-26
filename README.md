@@ -48,6 +48,10 @@ Hotkeys can be adjusted, and voice commands turned off, in Whiteboard settings.
 | Mute or unmute                          | `⌥Space`                        | "whiteboard stop recording", "whiteboard start recording" |
 | Close                                   | `⌃⌥W`                           | "whiteboard quit"                                         |
 
+### Zoom
+
+To let others in a Zoom meeting talk to your agent, turn on **Listen to Zoom** in Whiteboard settings. It applies from the next drawing session, and needs the Zoom desktop app. Wear headphones, or your microphone will hear them a second time.
+
 ### Terminal notes
 
 - Agents over SSH can't read your screenshots, so messages there go to the clipboard.

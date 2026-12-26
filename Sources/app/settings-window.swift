@@ -73,6 +73,10 @@ struct SettingsView: View {
           Text("Voice commands")
           Text("Like “whiteboard send”")
         }
+        Toggle(isOn: $values.hearsZoom) {
+          Text("Listen to Zoom")
+          Text("Others in a meeting can dictate and use voice commands too")
+        }
         LabeledContent("Days to keep screenshots") {
           TextField("", value: $values.daysKept, format: .number.grouping(.never))
             .labelsHidden()
@@ -108,6 +112,7 @@ struct SettingsView: View {
   @Published var drawKey = Settings.drawKey { didSet { Settings.drawKey = drawKey } }
   @Published var vocabulary = Settings.vocabulary { didSet { Settings.vocabulary = vocabulary } }
   @Published var hasVoiceCommands = Settings.hasVoiceCommands { didSet { Settings.hasVoiceCommands = hasVoiceCommands } }
+  @Published var hearsZoom = Settings.hearsZoom { didSet { Settings.hearsZoom = hearsZoom } }
   @Published var daysKept = Settings.daysKept {
     didSet {
       if daysKept < 1 { daysKept = 1 }

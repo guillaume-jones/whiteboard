@@ -71,6 +71,11 @@ enum Settings {
     get { store.object(forKey: "voiceCommands") as? Bool ?? true }
     set { store.set(newValue, forKey: "voiceCommands") }
   }
+  /// Whether to listen to the others in a Zoom meeting too.
+  static var hearsZoom: Bool {
+    get { store.bool(forKey: "hearsZoom") }
+    set { store.set(newValue, forKey: "hearsZoom") }
+  }
   static var daysKept: Int {
     get { store.object(forKey: "daysKept") as? Int ?? 30 }
     set { store.set(newValue, forKey: "daysKept") }
