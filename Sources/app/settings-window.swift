@@ -70,7 +70,13 @@ struct SettingsView: View {
 
       Section("General") {
         Toggle(isOn: $values.hasVoiceCommands) {
-          Text("Voice commands")
+          HStack(spacing: 4) {
+            Text("Voice commands")
+            Button { values.showsCommands = true } label: { Image(systemName: "info.circle") }
+              .buttonStyle(.borderless)
+              .accessibilityLabel("List voice commands")
+              .popover(isPresented: $values.showsCommands, arrowEdge: .bottom) { VoiceCommandList() }
+          }
           Text("Like “whiteboard send”")
         }
         Toggle(isOn: $values.hearsZoom) {
@@ -107,6 +113,33 @@ struct SettingsView: View {
   }
 }
 
+struct VoiceCommandList: View {
+  private let commands = [
+    ("send", "Send the message"),
+    ("autosend", "Send after each pause, or stop doing so"),
+    ("autodraw", "Draw without holding a key, or stop doing so"),
+    ("undo", "Undo the last mark"),
+    ("reset", "Start over"),
+    ("stop recording", "Mute"),
+    ("start recording", "Unmute"),
+    ("quit", "Close"),
+  ]
+
+  var body: some View {
+    Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 6) {
+      ForEach(commands, id: \.0) { command, use in
+        GridRow {
+          Text("“whiteboard \(command)”")
+          Text(use).foregroundStyle(.secondary)
+        }
+      }
+    }
+    .font(.callout)
+    .fixedSize()
+    .padding(12)
+  }
+}
+
 /// The settings as the window shows them, each saved when it changes.
 @MainActor final class SettingsValues: ObservableObject {
   @Published var drawKey = Settings.drawKey { didSet { Settings.drawKey = drawKey } }
@@ -119,6 +152,7 @@ struct SettingsView: View {
       Settings.daysKept = daysKept
     }
   }
+  @Published var showsCommands = false
   @Published private(set) var opensAtLogin = SMAppService.mainApp.status == .enabled
   @Published private(set) var loginProblem: String?
   @Published private(set) var permissions = Permission.all
