@@ -1,8 +1,21 @@
 #!/bin/zsh -f
 source ${0:A:h:h}/common.zsh
 
+# Ghostty can list a window from another Space first, so this looks for the one with the focus.
 tab=("${(@f)$(javascript '
-  const terminal = Application("com.mitchellh.ghostty").frontWindow().selectedTab().focusedTerminal();
+  ObjC.import("AppKit");
+  ObjC.import("ApplicationServices");
+  ObjC.bindFunction("AXUIElementCreateApplication", ["id", ["int"]]);
+  ObjC.bindFunction("AXUIElementCopyAttributeValue", ["int", ["id", "id", "id *"]]);
+  const read = (element, name) => {
+    const value = Ref();
+    return $.AXUIElementCopyAttributeValue(element, $(name), value) === 0 ? value[0] : undefined;
+  };
+  const focused = read($.AXUIElementCreateApplication(+args[0]), "AXFocusedWindow");
+  const title = focused && ObjC.unwrap(read(focused, "AXTitle"));
+  const ghostty = Application("com.mitchellh.ghostty");
+  const window = ghostty.windows().find(window => window.name() === title) ?? ghostty.frontWindow();
+  const terminal = window.selectedTab().focusedTerminal();
   return [terminal.id(), terminal.tty(), terminal.name()].join("\n");
-' < /dev/null)}")
+' "$(front_pid)" < /dev/null)}")
 print_tab "$tab[1]" "$tab[2]" "Ghostty: $tab[3]"
