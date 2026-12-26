@@ -1,6 +1,6 @@
 # Whiteboard
 
-A lightweight Mac app to draw and talk over any window, guiding a coding agent in real time. Dictation runs locally.
+Draw and talk over any window to guide a coding agent in real time. Dictation runs locally.
 
 ![Two marks drawn on a web page, with what was said about them below](Resources/screenshot.png)
 
