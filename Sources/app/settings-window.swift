@@ -33,6 +33,7 @@ import SwiftUI
 struct SettingsView: View {
   @ObservedObject var recorder: Recorder
   @ObservedObject var values: SettingsValues
+  @ObservedObject private var download = VoiceDownload.shared
 
   var body: some View {
     Form {
@@ -79,6 +80,14 @@ struct SettingsView: View {
           }
           Text("Like “whiteboard send”")
         }
+        Toggle(isOn: $values.agentSpeaks) {
+          Text("Text to speech")
+          Text("Lets the agent speak for up to \(Say.longest) chars per turn")
+          if let problem = download.problem { Text(problem).foregroundStyle(.red) }
+        }
+        if let progress = download.progress {
+          ProgressView(value: progress) { Text("Downloading the voice (330 MB)") }
+        }
         Toggle(isOn: $values.hearsZoom) {
           Text("Listen to Zoom")
           Text("Others in a meeting can dictate and use voice commands too")
@@ -109,6 +118,7 @@ struct SettingsView: View {
     }
     .formStyle(.grouped)
     .frame(minWidth: 520, idealWidth: 520, minHeight: 400, idealHeight: 760)
+    .onAppear { if values.agentSpeaks { download.start() } }
     .onReceive(Timer.publish(every: 1, on: .main, in: .common).autoconnect()) { _ in values.refresh() }
   }
 }
@@ -146,6 +156,12 @@ struct VoiceCommandList: View {
   @Published var vocabulary = Settings.vocabulary { didSet { Settings.vocabulary = vocabulary } }
   @Published var hasVoiceCommands = Settings.hasVoiceCommands { didSet { Settings.hasVoiceCommands = hasVoiceCommands } }
   @Published var hearsZoom = Settings.hearsZoom { didSet { Settings.hearsZoom = hearsZoom } }
+  @Published var agentSpeaks = Settings.agentSpeaks {
+    didSet {
+      Settings.agentSpeaks = agentSpeaks
+      if agentSpeaks { VoiceDownload.shared.start() }
+    }
+  }
   @Published var daysKept = Settings.daysKept {
     didSet {
       if daysKept < 1 { daysKept = 1 }
@@ -171,6 +187,43 @@ struct VoiceCommandList: View {
     } catch { loginProblem = error.localizedDescription }
     opensAtLogin = SMAppService.mainApp.status == .enabled
     if SMAppService.mainApp.status == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
+  }
+}
+
+/// Downloads the agent's voice if it is missing. Goes on when the Settings window closes.
+@MainActor final class VoiceDownload: ObservableObject {
+  static let shared = VoiceDownload()
+  /// From 0 to 1 while it runs.
+  @Published private(set) var progress: Double?
+  @Published private(set) var problem: String?
+
+  func start() {
+    guard progress == nil else { return }
+    problem = nil
+    guard !FileManager.default.fileExists(atPath: Folders.voice.path) else { return }
+    let (process, errors) = (Process(), Pipe())
+    process.executableURL = URL(fileURLWithPath: "/bin/zsh")
+    process.arguments = ["-f", Bundle.main.path(forResource: "speech", ofType: "sh")!, "voice"]
+    // From a terminal in the Documents folder, zsh would look there, and macOS ask to allow it.
+    (process.environment, process.currentDirectoryURL) = (["HOME": NSHomeDirectory(), "PATH": "/usr/bin:/bin"], URL(fileURLWithPath: "/"))
+    (process.standardOutput, process.standardError) = (FileHandle.nullDevice, errors)
+    do { try process.run() } catch { return problem = error.localizedDescription }
+    progress = 0
+    DispatchQueue.global().async {
+      var said = ""
+      while case let data = errors.fileHandleForReading.availableData, !data.isEmpty {
+        said += String(decoding: data, as: UTF8.self)
+        guard let percent = said.matches(of: #/([\d.]+)%/#).last.flatMap({ Double($0.1) }) else { continue }
+        // Only the end matters, which can be half a number.
+        said = String(said.suffix(500))
+        DispatchQueue.main.async { MainActor.assumeIsolated { self.progress = percent / 100 } }
+      }
+      process.waitUntilExit()
+      // Between its own messages are those of curl, with its progress.
+      let reason = said.split(whereSeparator: \.isNewline).last { !$0.contains("%") && !$0.contains("#") && !$0.hasPrefix("Downloading") }
+      let problem = process.terminationStatus == 0 ? nil : reason.map(String.init) ?? "The download was interrupted"
+      DispatchQueue.main.async { MainActor.assumeIsolated { (self.progress, self.problem) = (nil, problem) } }
+    }
   }
 }
 

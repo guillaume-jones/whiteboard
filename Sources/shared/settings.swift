@@ -76,6 +76,11 @@ enum Settings {
     get { store.bool(forKey: "hearsZoom") }
     set { store.set(newValue, forKey: "hearsZoom") }
   }
+  /// Whether the agent is told how to speak, and may.
+  static var agentSpeaks: Bool {
+    get { store.object(forKey: "agentSpeaks") as? Bool ?? true }
+    set { store.set(newValue, forKey: "agentSpeaks") }
+  }
   static var daysKept: Int {
     get { store.object(forKey: "daysKept") as? Int ?? 30 }
     set { store.set(newValue, forKey: "daysKept") }

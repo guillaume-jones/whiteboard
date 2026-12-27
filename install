@@ -16,8 +16,13 @@ fi
 sdk=$(xcrun --show-sdk-version)
 (( ${sdk%%.*} >= 14 )) || fail "Whiteboard needs the macOS 14 SDK or later, and this Mac has $sdk: update the Command Line Tools in System Settings > General > Software Update"
 
-library=$(./speech.sh)
+speaks=$(defaults read io.github.guillaume-jones.whiteboard agentSpeaks 2>/dev/null || true)
+[[ $speaks == 0 ]] && voice= || voice=voice
+libraries=$(./speech.sh $voice)
+libraries=(${(f)libraries})
 app=~/Applications/Whiteboard.app
+command=~/.local/bin/whiteboard
+[[ ! -e $command ]] || grep -qF Whiteboard.app $command || fail "$command belongs to another program"
 mkdir -p ${app:h}
 staging=$(mktemp -d ${app:h}/.whiteboard-build.XXXXXX)
 trap 'rm -rf $staging' EXIT
@@ -26,14 +31,14 @@ new=$staging/Whiteboard.app
 mkdir -p $new/Contents/{MacOS,Frameworks,Resources}
 cp Resources/Info.plist $new/Contents
 cp Resources/{Whiteboard.icns,MenuBar.pdf} $new/Contents/Resources
-cp -R terminals $new/Contents/Resources
-cp $library/*.dylib $new/Contents/Frameworks
+cp -R terminals speech.sh $new/Contents/Resources
+cp $libraries[1]/*.dylib $libraries[2]/lib{sherpa-onnx-c-api,onnxruntime}.dylib $new/Contents/Frameworks
 
 print "Compiling"
 swift=(xcrun swiftc -O -swift-version 5 -target arm64-apple-macosx14.0)
 $swift -suppress-warnings Sources/shared/*.swift Sources/app/*.swift -o $new/Contents/MacOS/Whiteboard
-$swift -suppress-warnings -import-objc-header Sources/session/whisper.h Sources/shared/*.swift Sources/session/*.swift \
-  -L $library -ltranscribe -Xlinker -rpath -Xlinker @executable_path/../Frameworks -o $new/Contents/MacOS/whiteboard-session
+$swift -suppress-warnings -import-objc-header Sources/session/libraries.h Sources/shared/*.swift Sources/session/*.swift \
+  -L $libraries[1] -ltranscribe -L $libraries[2] -lsherpa-onnx-c-api -Xlinker -rpath -Xlinker @executable_path/../Frameworks -o $new/Contents/MacOS/whiteboard-session
 
 # macOS keeps an app's permissions across builds if they are signed with the same certificate, so this makes one. It has its
 # own keychain, whose password is no secret, so that nobody is asked for theirs. It is only good for signing on this Mac.
@@ -71,6 +76,14 @@ rm -rf $app
 mv $new $app
 # Only says how to use it, but macOS scans a program the first time it runs, which would hold up the first drawing.
 $app/Contents/MacOS/whiteboard-session >/dev/null || true
+
+# No link, as the app would not find its own files through one.
+mkdir -p ${command:h}
+print -r -- '#!/bin/sh
+app=~/Applications/Whiteboard.app
+[ $# -gt 0 ] || exec open "$app"
+exec "$app/Contents/MacOS/Whiteboard" "$@"' > $command
+chmod +x $command
 
 open $app
 print "Installed $app. Allow the permissions in its Settings window, which is now open"

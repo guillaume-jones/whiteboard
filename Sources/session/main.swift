@@ -1,7 +1,7 @@
-// whiteboard-session <Whisper model> <voice detection model> <manual|auto> <folder for screenshots> <delivery command>...:
-// draw and talk over a window or screen. Messages are sent on a shortcut or "whiteboard send", or by themselves after a pause;
-// the shortcut with nothing to send switches between the two. Each is given to the delivery command on its input. Prints
-// how it ended as {"outcome", "summary"}.
+// whiteboard-session <Whisper model> <voice detection model> <voice folder> <manual|auto> <folder for screenshots>
+// <delivery command>...: draw and talk over a window or screen. Messages are sent on a shortcut or "whiteboard send", or by
+// themselves after a pause; the shortcut with nothing to send switches between the two. Each is given to the delivery command
+// on its input. Prints how it ended as {"outcome", "summary"}.
 import AppKit
 
 func end(_ outcome: String, _ summary: String) -> Never {
@@ -13,7 +13,7 @@ func end(_ outcome: String, _ summary: String) -> Never {
 }
 
 let arguments = CommandLine.arguments
-guard arguments.count > 5 else { end("failure", "usage: whiteboard-session <model> <detector> <manual|auto> <folder> <delivery command>...") }
+guard arguments.count > 6 else { end("failure", "usage: whiteboard-session <model> <detector> <voice> <manual|auto> <folder> <delivery command>...") }
 signal(SIGPIPE, SIG_IGN)
 NSApplication.shared.setActivationPolicy(.accessory)
 
@@ -45,14 +45,18 @@ terminated.resume()
 let speech = Speech(
   model: arguments[1], detector: arguments[2],
   vocabulary: Settings.vocabulary.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty },
-  automatic: arguments[3] == "auto")
+  automatic: arguments[4] == "auto")
 
 var picker: Picker?
 MainActor.assumeIsolated {
   picker = Picker { target in
     guard let target else { end("success", "Cancelled") }
-    let outbox = Outbox(folder: URL(fileURLWithPath: arguments[4]), command: Array(arguments.dropFirst(5)))
-    whiteboard = Whiteboard(target: target, speech: speech, outbox: outbox) { close($0, $1) }
+    // Where a text field or the clipboard takes the messages, there is no agent to speak.
+    let agent = Settings.agentSpeaks && arguments.last != "insert" ? Agent(voice: arguments[3], detector: arguments[2]) : nil
+    let outbox = Outbox(
+      folder: URL(fileURLWithPath: arguments[5]), command: Array(arguments.dropFirst(6)),
+      introduction: agent == nil ? nil : Say.introduction)
+    whiteboard = Whiteboard(target: target, speech: speech, agent: agent, outbox: outbox) { close($0, $1) }
     whiteboard?.openMicrophone()
   }
 }

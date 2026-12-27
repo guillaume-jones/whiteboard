@@ -12,4 +12,5 @@ pgrep -U $UID -f $running >/dev/null && { print -u2 "Whiteboard is still running
 tccutil reset All $id >/dev/null 2>&1
 defaults delete $id 2>/dev/null
 rm -rf $app ~/.whiteboard
+grep -qsF Whiteboard.app ~/.local/bin/whiteboard && rm ~/.local/bin/whiteboard
 print "Removed Whiteboard."

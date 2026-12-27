@@ -42,7 +42,7 @@ import AVFoundation
       process.arguments = [
         Folders.speech.appendingPathComponent("whisper-large-v3-turbo-Q4_K_M.gguf").path,
         Folders.speech.appendingPathComponent("silero-vad-v6.2-F32.gguf").path,
-        "manual", folder.path,
+        Folders.voice.path, "manual", folder.path,
       ] + request.command
       process.standardOutput = output
       try process.run()

@@ -4,6 +4,7 @@ import Foundation
 enum Folders {
   static let home = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".whiteboard")
   static let speech = home.appendingPathComponent("speech/model")
+  static let voice = home.appendingPathComponent("speech/kokoro-multi-lang-v1_0")
   static let screenshots = home.appendingPathComponent("screenshots")
   static let requests = home.appendingPathComponent("requests")
 
