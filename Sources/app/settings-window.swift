@@ -120,8 +120,8 @@ struct VoiceCommandList: View {
     ("autodraw", "Draw without holding a key, or stop doing so"),
     ("undo", "Undo the last mark"),
     ("reset", "Start over"),
-    ("stop recording", "Mute"),
-    ("start recording", "Unmute"),
+    ("mute", "Mute"),
+    ("unmute", "Unmute"),
     ("quit", "Close"),
   ]
 

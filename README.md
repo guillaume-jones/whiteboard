@@ -35,18 +35,18 @@ Press `⌃⌥W` where your messages should go, then click a window to draw on, o
 
 Hotkeys can be adjusted, and voice commands turned off, in Whiteboard settings.
 
-| To                                      | Do                              | Or say                                                    |
-| --------------------------------------- | ------------------------------- | --------------------------------------------------------- |
-| Draw                                    | Hold `⌃` and drag               |                                                           |
-| Draw a box                              | Hold `⌃⇧` and drag              |                                                           |
-| Draw a straight line                    | Hold `⌃`, click, then `⇧`-click |                                                           |
-| Draw without holding a key              | Tap `⌃` twice                   | "whiteboard autodraw"                                     |
-| Send                                    | `⌃↩`                            | "whiteboard send"                                         |
-| Send after each pause, or stop doing so | `⌃↩` with nothing to send       | "whiteboard autosend"                                     |
-| Undo the last mark                      | `Esc`                           | "whiteboard undo"                                         |
-| Start over                              |                                 | "whiteboard reset"                                        |
-| Mute or unmute                          | `⌥Space`                        | "whiteboard stop recording", "whiteboard start recording" |
-| Close                                   | `⌃⌥W`                           | "whiteboard quit"                                         |
+| To                                      | Do                              | Or say                                 |
+| --------------------------------------- | ------------------------------- | -------------------------------------- |
+| Draw                                    | Hold `⌃` and drag               |                                        |
+| Draw a box                              | Hold `⌃⇧` and drag              |                                        |
+| Draw a straight line                    | Hold `⌃`, click, then `⇧`-click |                                        |
+| Draw without holding a key              | Tap `⌃` twice                   | "whiteboard autodraw"                  |
+| Send                                    | `⌃↩`                            | "whiteboard send"                      |
+| Send after each pause, or stop doing so | `⌃↩` with nothing to send       | "whiteboard autosend"                  |
+| Undo the last mark                      | `Esc`                           | "whiteboard undo"                      |
+| Start over                              |                                 | "whiteboard reset"                     |
+| Mute or unmute                          | `⌥Space`                        | "whiteboard mute", "whiteboard unmute" |
+| Close                                   | `⌃⌥W`                           | "whiteboard quit"                      |
 
 ### Zoom
 
