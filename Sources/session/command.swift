@@ -11,13 +11,13 @@ enum Command {
 
   // Between its words there can be punctuation and marks.
   private static let pattern = #/
-    \b (?: whit e? | wide | why | right ) (?: ['’]? s )? [\s\-]? (?: board | bored | bord ) (?: ['’]? s )?
+    \b (?: whit e? | wide | wire | why | right ) (?: ['’]? s )? [\s\-]? (?: board | bored | bord ) (?: ['’]? s )?
     (?: [^\w\[] | \[\d+\] )*
     (?:
       (?<unmute> (?: un | on | and ) [\s\-]? (?: mute [ds]? | moot ) )
       | (?<mute> mute [ds]? | moot )
-      | (?<send> s[ea]n[dt] | [ea]nd )
-      | (?<autosend> (?: auto | otto ) [^\w\[]* (?: s[ea]n[dt] | [ea]nd ) | autism )
+      | (?<send> s[ea]n (?: [dt] | se ) | [ea]nd )
+      | (?<autosend> (?: auto | otto ) [^\w\[]* (?: s[ea]n (?: [dt] | se ) | [ea]nd ) | autism )
       | (?<autodraw> (?: auto | otto ) [^\w\[]* draw (?: s | n | er | ing )? )
       | (?<quit> qui (?: t [es]? | et | ck | z | d ) )
       | (?<reset> re [\s\-]? set s? )
